@@ -9,8 +9,6 @@ const contactSchema = z.object({
   message: z.string().min(10, "Message must be at least 10 characters"),
 });
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 function buildEmailHtml(data: z.infer<typeof contactSchema>): string {
   const company = data.company ? `<p><strong>Company:</strong> ${escapeHtml(data.company)}</p>` : "";
   return `
@@ -101,11 +99,13 @@ export async function POST(request: NextRequest) {
   const subjectParts = [`New message from ${data.name}`];
   if (data.company) subjectParts.push(`at ${data.company}`);
 
+  const resend = new Resend(process.env.RESEND_API_KEY);
+
   try {
     const { error } = await resend.emails.send({
       from: fromEmail,
       to: [toEmail],
-      replyTo: data.email,
+      reply_to: data.email,
       subject: subjectParts.join(" "),
       html: buildEmailHtml(data),
     });
